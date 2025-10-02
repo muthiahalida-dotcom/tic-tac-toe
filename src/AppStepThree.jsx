@@ -1,0 +1,130 @@
+import { useState } from 'react'
+
+function Square({ value, onSquareClick }) {
+  return (
+    <button className='square' onClick={onSquareClick}>
+      {value}
+    </button>
+  );
+}
+
+function Board({ xIsNext, squares, onPlay }) {
+
+  function handleSquareClick(i) {
+    if (squares[i] || calculateWinner(squares)) return;
+    const nextSquares = squares.slice()
+    nextSquares[i] = xIsNext ? 'X' : 'O';
+    onPlay(nextSquares);
+  }
+
+  const winner = calculateWinner(squares);
+  let status = '';
+  if(winner) {
+    status = 'Winner: ' + winner;
+  } else {
+    status = 'Next Player: ' + (xIsNext ? 'X' : 'O');
+  }
+
+  return (
+    <>
+      <div className='status'>{status}</div>
+
+      <div className='board'>
+        <Square value={squares[0]} onSquareClick={() => handleSquareClick(0)} />
+        <Square value={squares[1]} onSquareClick={() => handleSquareClick(1)} />
+        <Square value={squares[2]} onSquareClick={() => handleSquareClick(2)} />
+        <Square value={squares[3]} onSquareClick={() => handleSquareClick(3)} />
+        <Square value={squares[4]} onSquareClick={() => handleSquareClick(4)} />
+        <Square value={squares[5]} onSquareClick={() => handleSquareClick(5)} />
+        <Square value={squares[6]} onSquareClick={() => handleSquareClick(6)} />
+        <Square value={squares[7]} onSquareClick={() => handleSquareClick(7)} />
+        <Square value={squares[8]} onSquareClick={() => handleSquareClick(8)} />
+      </div>
+    </>
+  );
+}
+
+export default function Game(){
+  // Game menyimpan keadaan dari Board
+  // Board menyimpaan keadaan dari squares
+  const [xIsNext, setXIsNext] = useState(true);
+  const [history, setHistory] = useState([Array(9).fill(null)]);
+  // Dibawah ilustrasi [Array(9).fill(null)] =>
+  // [
+  //   [null, null, null, null, null, null, null, null, null],
+  //   ['X', null, null, null, null, null, null, null, null],
+  // ]
+
+  const [currentMove, setCurrentMove] = useState(0);
+
+  // const currentSquares = history[history.length -1];
+  // jadi sesuai ilustrasi diatas, currentSquares-nya (keadaan terakhir) adalah
+  // ['X', null, null, null, null, null, null, null, null]
+  const currentSquares = history[currentMove];
+
+  function jumpTo(nextMove) {
+    setCurrentMove(nextMove); //ganti current move dengan next move
+    setXIsNext(nextMove % 2 === 0); // sisa-nya 0, pasti dia X
+  }
+
+  function handlePlay(nextSquares) {
+    const nextHistory = [...history.slice(0, currentMove + 1), nextSquares]; // ambil dari awal sampai tergantung kita nge-click tombol jumpTo kemana, kita mundur-nya sampai mana
+    // setHistory([...history, nextSquares]); // ...history => duplikat array, lalu menambahkan array baru yaitu nextSquares
+    // jadi keadaan saat ini, masukkin ke dalam array baru
+    setHistory(nextHistory);
+    setCurrentMove(nextHistory.length - 1); // currentMove-nya juga sudah berubah karena kita mundur // kalau mundur hilang sisa-nya
+    setXIsNext(!xIsNext);
+  }
+
+  // 3 kali klik tombol terdapat 3 array
+  // array history yang akan kita map, petakan setiap elemen di dalam-nya (squares)
+  // setiap squares-nya, nanti kita punya index, di-dalam map itu kita bisa kasih parameter kedua-nya index angka yang kita anggap sebagai move ke-berapa
+  const moves = history.map((squares, move) => {
+    let description = '';
+    if (move > 0) {
+      description = 'Go to move #' + move;
+    } else {
+      description = 'Go to game start';
+    }
+
+    // map setiap looping mengembalikan sebuah komponen untuk dimasukkan ke dalam ol
+    return (
+      <li key={move}>
+        <button onClick={() => jumpTo(move)}>
+          {description}
+        </button>
+
+      </li>
+    )
+  });
+
+  return (
+    <div className='game'>
+      <div className='game-board'>
+        <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay} />
+      </div>
+      <div className="game-info">
+        <ol>{moves}</ol>
+      </div>
+    </div>
+  )
+}
+
+function calculateWinner(squares) {
+  const lines = [
+    [0,1,2],
+    [3,4,5],
+    [6,7,8],
+    [0,3,6],
+    [1,4,7],
+    [2,5,8],
+    [0,4,8],
+    [2,4,6]
+  ];
+
+  for (let i = 0; i < lines.length; i++) {
+    const [a,b,c] = lines[i];
+    if (squares[a] && squares[a] === squares[b] && squares[c]) return squares[a];
+  }
+  return false;
+}
